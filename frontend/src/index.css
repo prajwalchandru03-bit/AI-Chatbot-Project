@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Elder-Friendly Mode overrides */
+body.elder-mode {
+  font-size: 1.25rem !important;
+  line-height: 1.75 !important;
+}
+
+body.elder-mode button, 
+body.elder-mode input, 
+body.elder-mode select {
+  min-height: 52px !important;
+  font-size: 1.2rem !important;
+  border-width: 2px !important;
+}
+
+body.elder-mode .elder-large {
+  font-size: 1.4rem !important;
+}
