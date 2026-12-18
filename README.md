@@ -157,7 +157,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 The backend API runs at `http://127.0.0.1:8000` (docs at `http://127.0.0.1:8000/docs`).
 
-### 2. Frontend Setup
+### 2. Frontend Setup (Local Development)
 
 ```bash
 cd frontend
@@ -168,7 +168,56 @@ npm install
 # Start Vite development server
 npm run dev
 ```
-The frontend application runs at `http://localhost:5173`.
+The frontend application runs at `http://localhost:5173`. Vite proxies all `/api` requests to `http://127.0.0.1:8000` (override with `VITE_BACKEND_URL` if needed).
+
+---
+
+## 4b. Unified Single-Service Production Deployment
+
+FitGuide is configured to run as **one service with one public URL**: FastAPI serves the `/api/*` endpoints and the production-built React app from `frontend/dist` (including SPA fallback for nested routes and refreshes).
+
+### Build & Start Commands
+
+**Linux / macOS / PaaS (Render, Railway, etc.):**
+```bash
+# Build frontend (into frontend/dist) and install Python dependencies
+bash build.sh
+
+# Start single unified server on $PORT
+uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port ${PORT:-8000} --workers 1
+```
+
+**Windows (PowerShell):**
+```powershell
+npm ci --prefix frontend
+npm run build --prefix frontend
+python -m pip install -r backend/requirements.txt
+python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --workers 1
+```
+
+**Docker (Multi-Stage Single Container):**
+```bash
+docker build -t fitguide .
+docker run -p 8000:8000 \
+  -v fitguide_data:/data \
+  -e PORT=8000 \
+  -e ENVIRONMENT=production \
+  -e SECRET_KEY="<your-strong-random-secret>" \
+  -e FERNET_KEY="<your-fernet-key>" \
+  -e GEMINI_API_KEY="<your-gemini-api-key>" \
+  -e DATABASE_URL="sqlite:////data/fitguide.db" \
+  fitguide
+```
+
+### Required Production Environment Variables
+- `SECRET_KEY`: Random JWT signing key (`python -c "import secrets; print(secrets.token_urlsafe(32))"`)
+- `FERNET_KEY`: Fernet encryption key for health fields (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`)
+- `GEMINI_API_KEY`: Gemini API key (optional if `LLM_MOCK_FALLBACK=true` is used for demos)
+- `DATABASE_URL` or `DATABASE_PATH`: Path to persistent SQLite file (e.g., `sqlite:////data/fitguide.db` or `DATABASE_PATH=/data/fitguide.db`)
+- `PORT`: Provided automatically by hosting platforms (defaults to `8000`)
+
+### Persistent SQLite Storage Note
+Many hosting platforms have **ephemeral filesystems** that wipe local files on every restart/deploy. Mount a **persistent disk/volume** (e.g. `/data`) and set `DATABASE_URL=sqlite:////data/fitguide.db` (or `DATABASE_PATH=/data/fitguide.db`). Run with `--workers 1` so SQLite writes and the embedded `APScheduler` job remain conflict-free.
 
 ---
 

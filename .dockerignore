@@ -1,0 +1,38 @@
+# VCS & editor files
+.git
+.gitignore
+.vscode
+.idea
+
+# Local environment & secrets (provide via platform env vars)
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Local databases (mount persistent volume in production)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Node / frontend build artifacts
+node_modules
+**/node_modules
+frontend/dist
+
+# Python caches & tests
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+**/.pytest_cache
+.venv
+**/.venv
+venv
+**/venv
